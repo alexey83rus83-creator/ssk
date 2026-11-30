@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Самоаудит: риск проверки Роспотребнадзора для учреждения культуры</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f6f8;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    color: #1a2b4a;
+  }
+
+  /* Внешний контейнер 800×1600 — фиксированное окно */
+  .widget-frame {
+    width: 800px;
+    height: 1600px;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    margin: 16px auto;
+  }
+
+  /* Шапка — фиксированная, оранжевая под бренд Роспотребнадзора-раздела */
+  .header {
+    background: #b45309;
+    color: #fff;
+    padding: 18px 24px 16px;
+    flex-shrink: 0;
+    border-bottom: 2px solid #d97706;
+  }
+  .header h2 { font-size: 18px; font-weight: 600; margin-bottom: 5px; line-height: 1.3; }
+  .header p { font-size: 13px; opacity: 0.92; line-height: 1.45; }
+
+  /* Скроллируемая область — полоса прокрутки справа */
+  .scroll-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 24px;
+    scroll-behavior: smooth;
+  }
+
+  /* Стилизация полосы прокрутки (Webkit) */
+  .scroll-body::-webkit-scrollbar { width: 10px; }
+  .scroll-body::-webkit-scrollbar-track { background: #f2f4f7; border-radius: 5px; }
+  .scroll-body::-webkit-scrollbar-thumb { background: #e0a05c; border-radius: 5px; border: 2px solid #f2f4f7; }
+  .scroll-body::-webkit-scrollbar-thumb:hover { background: #c27b3a; }
+  /* Firefox */
+  .scroll-body { scrollbar-width: thin; scrollbar-color: #e0a05c #f2f4f7; }
+
+  .field { margin-bottom: 14px; }
+  .field-label { font-size: 13px; font-weight: 600; color: #1a2b4a; margin-bottom: 6px; display: block; line-height: 1.35; }
+  .field-label .hint { font-weight: 400; color: #7a8290; font-size: 11.5px; display: block; margin-top: 2px; }
+  .options { display: flex; flex-wrap: wrap; gap: 5px; }
+  .options label {
+    flex: 1 1 auto; min-width: 60px; text-align: center; padding: 7px 8px;
+    border: 1.5px solid #d0d5dd; border-radius: 8px; font-size: 12px;
+    cursor: pointer; transition: all 0.15s; color: #344054; background: #fff;
+    user-select: none; line-height: 1.3;
+  }
+  .options label:hover { border-color: #b45309; }
+  .options input[type="radio"] { display: none; }
+  .options label:has(input:checked) { border-color: #b45309; background: #fff7ed; font-weight: 600; }
+
+  .btn {
+    width: 100%; padding: 12px; background: #b45309; color: #fff; border: none;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 4px;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: #d97706; }
+
+  .result { margin-top: 16px; padding: 16px; border-radius: 10px; display: none; }
+  .result.visible { display: block; }
+  .result.low { background: #ecfdf3; border: 1.5px solid #a6f4c5; }
+  .result.medium { background: #fff7ed; border: 1.5px solid #fdba74; }
+  .result.high { background: #fff1f0; border: 1.5px solid #fb923c; }
+  .result-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .risk-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .low .risk-badge { background: #d1fadf; color: #05603a; }
+  .medium .risk-badge { background: #fee9d4; color: #9a4a12; }
+  .high .risk-badge { background: #fed7cc; color: #b44318; }
+  .btn-reset-top {
+    background: #fff; border: 1.5px solid #b45309; color: #b45309;
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-reset-top:hover { background: #b45309; color: #fff; }
+  .diagnosis { font-size: 13.5px; line-height: 1.5; color: #344054; margin-bottom: 12px; }
+  .recs-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: #667085; margin-bottom: 6px; }
+  .recs { list-style: none; padding: 0; }
+  .recs li { font-size: 12.5px; line-height: 1.45; color: #344054; padding: 5px 0 5px 18px; position: relative; border-bottom: 1px solid rgba(0,0,0,0.05); }
+  .recs li:last-child { border-bottom: none; }
+  .recs li::before { content: "→"; position: absolute; left: 0; color: #b45309; font-weight: 600; }
+  .result-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-copy {
+    flex: 1 1 140px; padding: 9px 14px; background: #fff; border: 1.5px solid #d0d5dd;
+    color: #1a2b4a; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-copy:hover { border-color: #b45309; }
+  .btn-copy.copied { background: #d1fadf; border-color: #05603a; color: #05603a; }
+  .btn-new {
+    flex: 1 1 140px; padding: 9px 14px; background: #b45309; border: 1.5px solid #b45309;
+    color: #fff; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-new:hover { background: #d97706; }
+  .checklist-toggle { margin-top: 10px; background: none; border: 1.5px solid #d0d5dd; color: #1a2b4a; padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+  .checklist-toggle:hover { border-color: #b45309; }
+  .checklist { margin-top: 8px; display: none; }
+  .checklist.open { display: block; }
+  .checklist-item { background: #ffedd5; border-left: 3px solid #b45309; padding: 7px 10px; margin-bottom: 5px; font-size: 11.5px; line-height: 1.45; color: #344054; border-radius: 0 6px 6px 0; }
+  .checklist-item .norm { display: block; margin-top: 2px; font-size: 10.5px; color: #9a4a12; }
+  .section-divider { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #98a2b3; margin: 16px 0 8px; padding-top: 10px; border-top: 1px solid #f2f4f7; }
+  .section-divider:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+
+  @media (max-width: 840px) {
+    body { padding: 0; }
+    .widget-frame { width: 100%; height: 1600px; border-radius: 0; margin: 0; }
+    .header { padding: 14px 16px; }
+    .header h2 { font-size: 16px; }
+    .scroll-body { padding: 12px 14px 16px; }
+  }
+  @media (max-width: 480px) {
+    .header h2 { font-size: 15px; }
+    .options label { font-size: 11px; padding: 6px; min-width: 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="widget-frame">
+  <div class="header">
+    <h2>Самоаудит: риск проверки Роспотребнадзора</h2>
+    <p>18 новых индикаторов риска с 13.10.2026 (приказ Роспотребнадзора № 644 к перечню № 635, данные «Честного знака») + санэпиднадзорный перечень Минздрава. Отметьте буфет, киоск, лагерь и скважину — получите оценку и рекомендации.</p>
+  </div>
+  <div class="scroll-body">
+    <form id="auditForm">
+
+      <div class="section-divider">«Честный знак»: напитки и антисептики</div>
+
+      <div class="field">
+        <span class="field-label">Продажи напитков и соков без проверки кода <span class="hint">порог: &gt;10% среднемесячного объёма реализации</span></span>
+        <div class="options">
+          <label><input type="radio" name="bev_nocheck" value="0" checked><span>Ниже 10%</span></label>
+          <label><input type="radio" name="bev_nocheck" value="3"><span>10–20%</span></label>
+          <label><input type="radio" name="bev_nocheck" value="6"><span>Выше 20%</span></label>
+          <label><input type="radio" name="bev_nocheck" value="0"><span>Не продаём</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Коды «не в обороте» / «выведены» / «нет в ГИС МТ» <span class="hint">порог: &gt;1% при запросе запрета (10% / 5% / 10% без запроса)</span></span>
+        <div class="options">
+          <label><input type="radio" name="bev_codes" value="0" checked><span>Ниже 1%</span></label>
+          <label><input type="radio" name="bev_codes" value="3"><span>1–5%</span></label>
+          <label><input type="radio" name="bev_codes" value="6"><span>Выше 5%</span></label>
+          <label><input type="radio" name="bev_codes" value="0"><span>Не продаём</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Пиво и слабоалкогольные без проверки кода <span class="hint">порог: &gt;350% среднемесячного объёма</span></span>
+        <div class="options">
+          <label><input type="radio" name="beer" value="0" checked><span>Проверка включена</span></label>
+          <label><input type="radio" name="beer" value="3"><span>Есть «вручную»</span></label>
+          <label><input type="radio" name="beer" value="6"><span>Без проверки, &gt;350%</span></label>
+          <label><input type="radio" name="beer" value="0"><span>Не продаём</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Антисептики: продажи без проверки кода <span class="hint">порог: &gt;200%; по выведенным кодам &gt;20% при запросе</span></span>
+        <div class="options">
+          <label><input type="radio" name="antisept" value="0" checked><span>Ниже порога</span></label>
+          <label><input type="radio" name="antisept" value="3"><span>Подбирается к 200%</span></label>
+          <label><input type="radio" name="antisept" value="6"><span>Выше 200%</span></label>
+          <label><input type="radio" name="antisept" value="0"><span>Не продаём</span></label>
+        </div>
+      </div>
+
+      <div class="section-divider">Санэпиднадзор (перечень Минздрава)</div>
+
+      <div class="field">
+        <span class="field-label">Повторное извещение об ОКИ в том же объекте общепита <span class="hint">второе извещение в течение 7 календарных дней после первого</span></span>
+        <div class="options">
+          <label><input type="radio" name="oki_repeat" value="0" checked><span>Нет</span></label>
+          <label><input type="radio" name="oki_repeat" value="4"><span>Одно за 7 дней</span></label>
+          <label><input type="radio" name="oki_repeat" value="8"><span>Два за 7 дней</span></label>
+          <label><input type="radio" name="oki_repeat" value="0"><span>Общепита нет</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Рост ОКИ в муниципалитете, связанный с объектом <span class="hint">прирост 20% за неделю, ≥3 новых случаев, общий фактор передачи</span></span>
+        <div class="options">
+          <label><input type="radio" name="oki_growth" value="0" checked><span>Не связано</span></label>
+          <label><input type="radio" name="oki_growth" value="3"><span>Рост есть, фактор не подтверждён</span></label>
+          <label><input type="radio" name="oki_growth" value="6"><span>Связывают с нашим киоском/кулером</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Детский лагерь вне реестра <span class="hint">работает без включения в реестр или по адресу, которого в реестре нет</span></span>
+        <div class="options">
+          <label><input type="radio" name="camp" value="0" checked><span>В реестре, адрес совпадает</span></label>
+          <label><input type="radio" name="camp" value="5"><span>Адрес не совпадает</span></label>
+          <label><input type="radio" name="camp" value="10"><span>Не в реестре</span></label>
+          <label><input type="radio" name="camp" value="0"><span>Лагеря нет</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Загрязнение питьевой воды (своя скважина) <span class="hint">две пробы с интервалом ≥10 дней выше верхней 95-процентной границы</span></span>
+        <div class="options">
+          <label><input type="radio" name="water" value="0" checked><span>Контроль в норме</span></label>
+          <label><input type="radio" name="water" value="3"><span>Одно разовое превышение</span></label>
+          <label><input type="radio" name="water" value="6"><span>Две пробы выше границы</span></label>
+          <label><input type="radio" name="water" value="0"><span>Скважины нет</span></label>
+        </div>
+      </div>
+
+      <div class="section-divider">Новые санитарные правила</div>
+
+      <div class="field">
+        <span class="field-label">Переход на СП 2.1.4284-26 и СанПиН 2.3/2.4.4282-26 <span class="hint">оба действуют до 01.09.2032; с октября проверяют по обновлённым листам</span></span>
+        <div class="options">
+          <label><input type="radio" name="sanit" value="0" checked><span>Полностью переведено</span></label>
+          <label><input type="radio" name="sanit" value="3"><span>Частично</span></label>
+          <label><input type="radio" name="sanit" value="6"><span>Не переведено</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Плановая проверка до 2030 года <span class="hint">исключение — объекты чрезвычайно высокого и высокого риска</span></span>
+        <div class="options">
+          <label><input type="radio" name="plan" value="0" checked><span>Не в высоком риске</span></label>
+          <label><input type="radio" name="plan" value="2"><span>Категория неизвестна</span></label>
+          <label><input type="radio" name="plan" value="4"><span>Чрезвычайно высокий / высокий</span></label>
+        </div>
+      </div>
+
+      <button type="button" class="btn" onclick="calculate()">Оценить риск</button>
+    </form>
+
+    <div id="result" class="result">
+      <div class="result-header">
+        <div id="riskBadge" class="risk-badge"></div>
+        <button type="button" class="btn-reset-top" onclick="resetForm()">↻ Пройти заново</button>
+      </div>
+      <div id="diagnosis" class="diagnosis"></div>
+      <div class="recs-title">Срочные меры</div>
+      <ul id="recs" class="recs"></ul>
+      <div class="result-actions">
+        <button type="button" class="btn-copy" id="copyBtn" onclick="copyResult()">Скопировать результат</button>
+        <button type="button" class="btn-new" onclick="resetForm()">Пройти заново</button>
+      </div>
+      <button type="button" class="checklist-toggle" onclick="toggleChecklist()">Показать ключевые вопросы проверочных листов <span id="arrow">▼</span></button>
+      <div id="checklist" class="checklist">
+        <div class="checklist-item">Разрешительный режим на кассе буфета и киоска: каждая продажа напитков, соков, пива и антисептиков — со сканированием кода «Честного знака» <span class="norm">приказ Роспотребнадзора от 17.08.2026 № 644 к перечню № 635; пороги 10% / 1% / 350% / 200%</span></div>
+        <div class="checklist-item">Доли в ГИС МТ под контролем: продажи без проверки кода ниже 10%, коды «не в обороте» / выведенные / отсутствующие — ниже 1% при запросе запрета <span class="norm">продажа «вручную мимо кассы» даёт отклонение по объекту целиком</span></div>
+        <div class="checklist-item">Санэпиднадзорный перечень Минздрава: нет второго извещения об ОКИ в том же объекте за 7 дней; лагерь в реестре и адрес совпадает; по скважине — две пробы с интервалом ≥10 дней ниже 95-процентной границы</div>
+        <div class="checklist-item">Переход на СП 2.1.4284-26 (постановление от 02.06.2026 № 20) и СанПиН 2.3/2.4.4282-26 (постановление от 02.06.2026 № 18), оба до 01.09.2032; журналы — по новым приложениям, а не формам 2020 года</div>
+        <div class="checklist-item">Плановых проверок до 2030 года нет (кроме объектов чрезвычайно высокого и высокого риска); внеплановую по индикатору предупреждают за 24 часа — «Честный знак» снимает сигнал сам, без жалобы</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let lastResultText = '';
+
+function getVal(name) {
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? parseInt(el.value) : 0;
+}
+
+function calculate() {
+  const bevNocheck = getVal('bev_nocheck');
+  const bevCodes = getVal('bev_codes');
+  const beer = getVal('beer');
+  const antisept = getVal('antisept');
+  const okiRepeat = getVal('oki_repeat');
+  const okiGrowth = getVal('oki_growth');
+  const camp = getVal('camp');
+  const water = getVal('water');
+  const sanit = getVal('sanit');
+  const plan = getVal('plan');
+
+  // «Честный знак» — самый тяжёлый блок: берём максимум по четырём торговым индикаторам,
+  // чтобы один выключенный сканер не давал сразу 24 балла поверх санэпидблока.
+  const tradeScore = Math.max(bevNocheck, bevCodes, beer, antisept);
+
+  const total = tradeScore + okiRepeat + okiGrowth + camp + water + sanit + plan;
+
+  let level, badgeText, badgeClass, diag;
+  const recs = [];
+
+  if (total <= 4) {
+    level = 'low'; badgeText = 'Низкий риск'; badgeClass = 'low';
+    diag = 'По совокупности индикаторов учреждение в зоне низкого риска. Но торговые индикаторы «Честного знака» снимаются автоматически, без жалобы, и о внеплановой проверке предупреждают всего за 24 часа — держите разрешительный режим на кассе включённым даже при нулевых отклонениях сегодня.';
+    recs.push('Раз в месяц сверяйте в «Честном знаке» долю продаж напитков без проверки кода (целевой уровень ниже 10%) и доли кодов «не в обороте» / выведенных / отсутствующих (ниже 1% при запросе запрета).');
+    recs.push('Проверьте, что лагерь дневного пребывания в реестре и фактический адрес совпадает с реестровым — до летней кампании, а не после.');
+  } else if (total <= 10) {
+    level = 'medium'; badgeText = 'Средний риск'; badgeClass = 'medium';
+    diag = 'Есть зоны, требующие внимания. Наиболее уязвимый показатель — ' +
+      (tradeScore >= 3 ? 'торговый блок «Честного знака» (продажи без проверки кода)' : okiRepeat >= 4 ? 'повторное извещение об ОКИ в объекте общепита за 7 дней' : camp >= 5 ? 'лагерь вне реестра или по несовпадающему адресу' : water >= 6 ? 'две пробы воды выше 95-процентной границы' : sanit >= 3 ? 'документация не переведена на новые СП и СанПиН' : 'категория риска объекта неизвестна') +
+      '. Рекомендуем закрыть отклонение до того, как «Честный знак» снимет его сам.';
+    if (tradeScore >= 3) {
+      recs.push('Включите разрешительный режим на кассе: сканирование кода при каждой продаже напитков, соков, пива и антисептиков. Продажа «вручную мимо кассы» создаёт отклонение по объекту целиком, а не по конкретной позиции.');
+      recs.push('При приёмке партии проверяйте статус кода в ГИС МТ до разгрузки: код, выведенный из оборота у поставщика, при продаже станет вашим индикатором.');
+    }
+    if (okiRepeat >= 4) {
+      recs.push('При первом извещении об ОКИ разберите цепочку «поставка — хранение — приготовление — раздача» за 7 дней: гигиенический журнал, температурный режим, бракераж (приложения к СанПиН 2.3/2.4.4282-26).');
+    }
+    if (camp >= 5) {
+      recs.push('Сверьте включение лагеря в реестр и совпадение фактического адреса с реестровым. Новый адрес — сначала внесите изменение в реестр, потом заезжайте.');
+    }
+    if (water >= 6) {
+      recs.push('Организуйте производственный контроль воды: две пробы в год с интервалом не менее 10 дней, протоколы аккредитованной лаборатории. Если скважина не питьевая — оформите это документально.');
+    }
+    if (sanit >= 3) {
+      recs.push('Переведите журналы на новые приложения: гигиенический журнал сотрудников, температурный режим холодильников, температура и влажность складов, бракераж готовой и скоропортящейся продукции.');
+    }
+  } else {
+    level = 'high'; badgeText = 'Высокий риск'; badgeClass = 'high';
+    diag = 'Сочетание показателей создаёт реальную угрозу срабатывания индикатора и внеплановой проверки с уведомлением за 24 часа. ' +
+      (tradeScore >= 6 ? 'Касса продаёт без проверки кода — «Честный знак» уже видит отклонение. ' : '') +
+      (camp >= 10 ? 'Лагерь работает вне реестра — это самостоятельный индикатор высокого риска. ' : '') +
+      'Необходим срочный аудит: начните с торгового блока и лагеря, затем вода и санитарные правила.';
+    recs.push('Срочно включите разрешительный режим на кассе буфета и киоска: каждый напиток, сок, пиво и антисептик — со сканированием кода. Целевые доли: продажи без проверки ниже 10%, коды «не в обороте» / выведенные / отсутствующие — ниже 1% при запросе.');
+    recs.push('Если лагерь дневного пребывания работает вне реестра или по адресу, которого в реестре нет, — приостановите приём детей до внесения в реестр. Это индикатор высокого риска, срабатывает по факту работы.');
+    recs.push('По скважине: две пробы с интервалом ≥10 дней выше 95-процентной границы — закройте производственным контролем, а не разовой проверкой. Если скважина не питьевая — оформите заглушку и договор на привозную воду.');
+    recs.push('Переведите документацию на СП 2.1.4284-26 и СанПиН 2.3/2.4.4282-26 (оба до 01.09.2032). Журналы по формам 2020 года инспектор увидит на первом вопросе обновлённого листа.');
+  }
+
+  if (recs.length === 0) {
+    recs.push('Поддерживайте текущий уровень: ежемесячная сверка «Честного знака» и ежеквартальная — реестра лагеря и ФГИС. Один день в месяц дешевле, чем проверка с уведомлением за 24 часа.');
+  }
+
+  const recsText = recs.slice(0, 4).map((r, i) => (i + 1) + '. ' + r).join('\n');
+  lastResultText = 'САМОАУДИТ РОСПОТРЕБНАДЗОРА — РЕЗУЛЬТАТ\n\nУровень риска: ' + badgeText + '\n\n' + diag + '\n\nСрочные меры:\n' + recsText + '\n\n(Сервис журнала «Справочник руководителя учреждения культуры»)';
+
+  document.getElementById('riskBadge').textContent = badgeText;
+  document.getElementById('riskBadge').className = 'risk-badge ' + badgeClass;
+  document.getElementById('diagnosis').textContent = diag;
+  const recsList = document.getElementById('recs');
+  recsList.innerHTML = '';
+  recs.slice(0, 4).forEach(r => {
+    const li = document.createElement('li');
+    li.textContent = r;
+    recsList.appendChild(li);
+  });
+
+  const result = document.getElementById('result');
+  result.className = 'result visible ' + level;
+  result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.textContent = 'Скопировать результат';
+  copyBtn.classList.remove('copied');
+}
+
+function copyResult() {
+  if (!lastResultText) return;
+  const btn = document.getElementById('copyBtn');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastResultText).then(() => {
+      btn.textContent = '✓ Скопировано';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Скопировать результат'; btn.classList.remove('copied'); }, 2500);
+    }).catch(() => fallbackCopy(lastResultText, btn));
+  } else {
+    fallbackCopy(lastResultText, btn);
+  }
+}
+
+function fallbackCopy(text, btn) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    btn.textContent = '✓ Скопировано';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Скопировать результат'; btn.classList.remove('copied'); }, 2500);
+  } catch (e) {
+    alert('Не удалось скопировать. Выделите текст вручную.');
+  }
+  document.body.removeChild(ta);
+}
+
+function toggleChecklist() {
+  const cl = document.getElementById('checklist');
+  const arrow = document.getElementById('arrow');
+  cl.classList.toggle('open');
+  arrow.textContent = cl.classList.contains('open') ? '▲' : '▼';
+}
+
+function resetForm() {
+  document.getElementById('result').className = 'result';
+  document.getElementById('checklist').classList.remove('open');
+  document.getElementById('arrow').textContent = '▼';
+  document.getElementById('auditForm').reset();
+  lastResultText = '';
+  const scrollBody = document.querySelector('.scroll-body');
+  if (scrollBody) scrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
