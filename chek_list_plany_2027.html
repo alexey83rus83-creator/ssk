@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист планов на 2027 год — учреждение культуры</title>
+<style>
+  :root{--ink:#1c2430;--line:#d9dde3;--accent:#0b6bcb;--done:#1d7a3e}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:#f4f6f8;height:100vh;overflow:hidden}
+  #app{width:800px;height:1600px;margin:0 auto;position:relative;background:#fff;box-shadow:0 0 0 1px var(--line);overflow-y:auto;overflow-x:hidden}
+  header{background:#0b1f33;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:2}
+  header h1{margin:0 0 4px;font-size:16px;line-height:1.2}
+  header p{margin:0;font-size:12px;color:#c6d0dc}
+  .tabs{display:flex;gap:4px;padding:8px 16px 0;background:#e9edf1;position:sticky;top:70px;z-index:1;flex-wrap:nowrap}
+  .tab{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;font-weight:600;color:#3a4657;white-space:nowrap}
+  .tab.active{background:#0b1f33;color:#fff;border-color:#0b1f33}
+  main{padding:12px 14px 24px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .summary{display:flex;gap:12px;flex-wrap:nowrap;align-items:center;margin:0 0 10px;font-size:12px}
+  .summary .bar{flex:1;min-width:0;height:8px;background:#e3e7ec;border-radius:5px;overflow:hidden}
+  .summary .bar span{display:block;height:100%;background:var(--accent)}
+  .summary .num{font-weight:700;color:var(--accent);white-space:nowrap}
+  .filter{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin:0 0 8px}
+  .filter select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;min-width:0}
+  .filter label{font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+  .filter input[type=checkbox]{width:14px;height:14px}
+  .hint{font-size:11px;color:#6b788a;margin:0 0 10px;line-height:1.3}
+  table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:#5a6678;border-bottom:2px solid var(--line);padding:5px 6px;white-space:nowrap}
+  td{border-bottom:1px solid var(--line);padding:5px 6px;vertical-align:top;word-break:break-word;overflow-wrap:break-word}
+  tr.done td{background:#f2f8f3}
+  td.chk{width:28px;text-align:center}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--done);cursor:pointer}
+  td.who{color:#3a4657;font-weight:600;font-size:12px}
+  td.date{white-space:nowrap;color:#5a6678;font-size:11px}
+  td.note{color:#6b788a;font-size:11px;line-height:1.25}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;background:#eef3f8;color:#3a4657;white-space:nowrap}
+  footer{padding:10px 14px;font-size:10px;color:#6b788a;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}
+  .progress-row{display:flex;gap:6px;align-items:center;min-width:0}
+  .progress-row .lbl{min-width:110px;font-size:12px;white-space:nowrap}
+  .dept-count{color:#6b788a;font-size:11px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Планы на 2027 год — учреждение культуры (сроки утверждения)</h1>
+  <p>18 планов и графиков · 5 разделов · сроки — ноябрь–декабрь 2026. Отмечайте галочки, прогресс сохраняется в браузере.</p>
+</header>
+<div class="tabs">
+  <button class="tab active" data-panel="full">Полный чек-лист (18)</button>
+  <button class="tab" data-panel="dept">По разделам (5)</button>
+</div>
+<main>
+  <div class="panel active" id="panel-full">
+    <div class="summary">
+      <div class="progress-row"><span class="lbl">Готово</span><div class="bar"><span id="barFull"></span></div><span class="num" id="numFull">0 / 18</span></div>
+    </div>
+    <div class="filter">
+      <label>Раздел:</label>
+      <select id="filterDept">
+        <option value="">Все разделы</option>
+        <option>Творчество и основная деятельность</option>        <option>Кадры</option>        <option>Бухгалтерия и финансы</option>        <option>Охрана труда</option>        <option>АХЧ и безопасность</option>      </select>
+      <label><input type="checkbox" id="filterTodo"> только неотмеченные</label>
+    </div>
+    <p class="hint">Клик по строке — галочка. Сроки «10 ноября», «30 ноября» — 2026 год: расходы должны попасть в план ФХД и закупок. Размеры фиксированы: 800×1600, прокрутка внутри карточки.</p>
+    <div id="tableWrap" style="min-height:0"></div>
+  </div>
+  <div class="panel" id="panel-dept">
+    <div class="summary">
+      <div class="progress-row"><span class="lbl">Разделы закрыты</span><div class="bar"><span id="barDept"></span></div><span class="num" id="numDept">0 / 5</span></div>
+    </div>
+    <p class="hint">Галочка в разделе ставится только когда в полном чек-листе отмечены все его планы (счётчик в строке). Снятие любого плана раздела снимает отметку раздела.</p>
+    <div id="deptWrap" style="min-height:0"></div>
+  </div>
+</main>
+<footer>
+  Чек-лист по навигатору ежегодных планов Системы Культура. Неотмеченные к своему сроку = риск: расходы не попадут в план ФХД и закупок, а при проверке плана не окажется на месте.
+</footer>
+</div>
+<script>
+const ROWS = [["Творчество и основная деятельность", "План мероприятий на год", "Заместитель по основной деятельности / художественный руководитель", "10 ноября 2026", "Гос-/мунзадание, каталог главных тем Минкультуры, Стратегия культурной политики до 2030 (расп. № 2501-р), Наццели до 2030 (Указ № 309), Основы традиционных ценностей (Указ № 809), расп. № 2970-р; 200-летие Толстого (подготовка, юбилей 2028), единство народов, активное долголетие; столбец «направленность»"], ["Творчество и основная деятельность", "Выставочный план", "Заведующий экспозиционно-выставочной деятельностью / художественный руководитель", "10 ноября 2026", "Знаковые даты, туристический сезон и затишье, длительность, тип экспозиции; тематические выставки: народы России, семейные ценности, инклюзия; выездные — под план командировок; федеральным музеям — заранее под единый выставочный план"], ["Творчество и основная деятельность", "Методический план работы", "Начальник отдела кадров / методист / специалист по кадрам / делопроизводитель", "31 декабря 2026 / 30 июля 2026", "Методматериалы, обновление сайта, повышение квалификации, экспертиза документов; меры по Десятилетию науки и технологий (2022–2031); календарные планы воспитательных мероприятий; дети участников СВО (письмо Минпросвещения от 29.03.2024 № АБ-1122/07)"], ["Творчество и основная деятельность", "План комплектования (библиотека / музей)", "Главный библиотекарь / главный хранитель / заместитель по основной деятельности", "10 ноября 2026", "Безвозмездный обмен, покупка за безналичный расчёт, дар, возмещение за утраченный экземпляр; перепроверка фонда на иноагентов/экстремистов/нежелательные организации; запрет пропаганды наркотиков; музеям — приказ Минкультуры от 29.08.2024 № 1648 (согласование концепции комплектования, ревизия, сверка с госкаталогом, экспертиза ценности с 01.03.2025)"], ["Кадры", "График отпусков (форма Т-7)", "Начальник отдела кадров / специалист по кадрам / делопроизводитель", "17 декабря 2026", "Пожелания работников, даты обязательного присутствия, пересечение ключевых ролей, производственный календарь; остатки отпусков за прошлые годы; льготники — супруги участников СВО (ч. 2 ст. 128 ТК, ст. 2 закона № 76-ФЗ); сервис «Умный график отпусков»"], ["Кадры", "План реализации антикоррупционных мероприятий", "Начальник отдела кадров / специалист по кадрам / делопроизводитель", "28 декабря 2026", "Справки о доходах, обучающие мероприятия, внутренний и внешний аудит; приложение к антикоррупционной политике (гл. 1 методрекомендаций Минтруда от 08.11.2013)"], ["Кадры", "План-график повышения квалификации", "Начальник отдела кадров / специалист по кадрам / делопроизводитель", "10 ноября 2026", "ФИО, подразделение, должность, формы ПК, сроки, результаты; включить расходы на обучение в план ФХД и закупок"], ["Кадры", "План работы по воинскому учёту и бронированию (форма прил. 17)", "Начальник отдела кадров / специалист по кадрам / делопроизводитель", "30 ноября 2026", "Сверка с военкоматом, уведомления о кадровых изменениях, картотека военнообязанных, электронный реестр воинского учёта; согласование с военкоматом (или главой поселения/округа)"], ["Бухгалтерия и финансы", "Учетная политика (актуализация, не ежегодное переиздание)", "Главный бухгалтер / заместитель по финансам", "31 декабря 2026", "Счёт 401.40 (список доходов), БСО и подарки на забалансе, аренда, объекты ЕГРН, гранты и абонементы; 8 новых форм первички (ф. 0510469–0510478); доп. забалансовые счета и аналитика; имущество под п. 99 Инструкции № 157н; ссылка на Инструкцию № 121н вместо № 157н"], ["Бухгалтерия и финансы", "План финансово-хозяйственной деятельности (ФХД)", "Главный бухгалтер / руководитель планово-экономического отдела", "30 ноября 2026", "Расходы на коммуналку, закупки, зарплату и налоги, прогнозируемый доход; форма с поправками приказа Минфина от 26.02.2025 № 21н (строки 2660 лизинг, 2730 бюджетные инвестиции в лизинг); региональные/муниципальные — следить за проектом поправок к приказу № 186н"], ["Бухгалтерия и финансы", "План-график закупок по 44-ФЗ", "Контрактный управляющий / специалист по закупкам / главный бухгалтер / заместитель по финансам", "9 декабря 2026", "Закупки у едпоставщика, многолотовые, энергосервисные контракты; основание — утверждённый ПФХД (без ПФХД в ЕИС нельзя); утвердить за 10 рабочих дней после доведения ЛБО; нулевая версия — не превышать доведённое финобеспечение (письмо Минфина от 27.08.2024 № 24-06-09/80904)"], ["Бухгалтерия и финансы", "План контрольных мероприятий (внутренний контроль учёта и отчётности)", "Главный бухгалтер / заместитель по финансам", "31 декабря 2026", "Освоение бюджета, операции по ПДД, оформление первички, исполнение договоров, расчёты с сотрудниками; карта контроля, журнал, отчёт о результатах"], ["Охрана труда", "План мероприятий по охране труда на год (приказ Минтруда от 29.10.2021 № 771н)", "Специалист по ОТ / начальник отдела кадров / специалист по кадрам / инженер", "28 декабря 2026", "Наименование мероприятий, ожидаемый результат, сроки, ответственные, ресурсы и источники финансирования; отсутствие плана — штраф по ч. 1 ст. 5.27 КоАП"], ["Охрана труда", "График обучения и проверки знаний по охране труда (Порядок № 2464)", "Специалист по ОТ / начальник отдела кадров / специалист по кадрам / инженер", "28 декабря 2026", "Должность и характер работы, программа обучения, сроки для новых работников и повторной проверки знаний; обязателен для подтверждения факта планирования"], ["Охрана труда", "Ежегодный план-график медосмотров (приказ Минздрава от 28.01.2021 № 29н)", "Специалист по ОТ / начальник отдела кадров / специалист по кадрам / инженер", "за неделю до начала осмотра", "КДУ и ДШИ, учреждения с секциями/обучением/воспитанием; дата прошлого медосмотра, характер работы, договор с медорганизацией; удобно в конце года"], ["АХЧ и безопасность", "План мероприятий по противодействию терроризму", "Начальник отдела безопасности / инженер / заведующий хозяйством", "31 декабря 2026", "Взаимодействие с ОМДВ, тренировки, проверка оборудования; корректировка паспорта безопасности объекта с массовым пребыванием; освещение территории; регионы КТО/приграничье/новые регионы — доп. меры от учредителя (убежища, плёнка на окна, сетки от БПЛА, допинструктажи)"], ["АХЧ и безопасность", "План мероприятий по гражданской обороне и ЧС", "Руководитель учреждения/филиала / начальник отдела безопасности / инженер", "31 декабря 2026", "Ст. 9 закона от 12.02.1998 № 28-ФЗ; вводные инструктажи с новичками; если категория по ГО получена в 2026 — нештатные формирования, курсовое обучение раз в год, проверка системы оповещения, аварийно-спасательные работы, пополнение запасов, учения"], ["АХЧ и безопасность", "План по обеспечению пожарной безопасности (постановление Правительства от 16.09.2020 № 1479)", "Начальник отдела безопасности / инженер / заведующий хозяйством", "10 ноября 2026", "Инструктажи, техобслуживание огнетушителей, проверки системы оповещения, учебная тренировка с посетителями; обновление паспорта безопасности (если не сделано в 2026); удобнее сводный с планом по антитеррору; включить расходы в ПФХД и закупки"]];
+const DEPTS = ["Творчество и основная деятельность", "Кадры", "Бухгалтерия и финансы", "Охрана труда", "АХЧ и безопасность"];
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('kultura2027plans_'+k)||'null'); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem('kultura2027plans_'+k, JSON.stringify(v)); }catch(e){} }
+};
+let fullDone = store.get('full') || {};
+let deptDone = store.get('dept') || {};
+
+function renderFull(){
+  const wrap = document.getElementById('tableWrap');
+  const deptSel = document.getElementById('filterDept').value;
+  const onlyTodo = document.getElementById('filterTodo').checked;
+  let html = '<table><thead><tr><th style="width:28px"></th><th>План / документ на 2027 год</th><th>Раздел</th><th style="width:150px">Кто разрабатывает</th><th style="width:92px">Крайний срок</th><th>Что учесть</th></tr></thead><tbody>';
+  let shown=0, done=0;
+  const sorted = [...ROWS.entries()].sort((a,b)=> (fullDone[a[0]]?1:0)-(fullDone[b[0]]?1:0) || a[0]-b[0]);
+  for(const [i,r] of sorted){
+    const isDone = !!fullDone[i];
+    if(onlyTodo && isDone) continue;
+    if(deptSel && r[0]!==deptSel) continue;
+    shown++; if(isDone) done++;
+    html += '<tr class="'+ (isDone?'done':'') +'" data-i="'+i+'" style="cursor:pointer">'+
+      '<td class="chk"><input type="checkbox" '+ (isDone?'checked':'') +'></td>'+
+      '<td><b>'+r[1]+'</b></td>'+
+      '<td><span class="badge">'+r[0]+'</span></td>'+
+      '<td class="who">'+r[2]+'</td>'+
+      '<td class="date">'+r[3]+'</td>'+
+      '<td class="note">'+r[4]+'</td></tr>';
+  }
+  html += '</tbody></table>';
+  if(shown===0) html = '<p class="hint">Все строки этого фильтра отмечены. Снимите «только неотмеченные» или выберите другой раздел.</p>';
+  wrap.innerHTML = html;
+  document.getElementById('numFull').textContent = done+' / '+ROWS.length;
+  document.getElementById('barFull').style.width = Math.round(done/ROWS.length*100)+'%';
+  wrap.querySelectorAll('tr[data-i]').forEach(tr=>{
+    tr.addEventListener('click', ev=>{ if(ev.target.tagName!=='INPUT'){ const cb=tr.querySelector('input'); cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); } });
+  });
+  wrap.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const i = +e.target.closest('tr').dataset.i;
+      if(e.target.checked){ fullDone[i]=true; } else { delete fullDone[i]; const d=ROWS[i][0]; deptDone[d]=false; store.set('dept',deptDone); renderDept(); }
+      store.set('full', fullDone);
+      renderFull(); renderDept();
+    });
+  });
+}
+
+function renderDept(){
+  const wrap = document.getElementById('deptWrap');
+  let html = '<table><thead><tr><th style="width:28px"></th><th>Раздел</th><th style="width:140px">Планов в разделе</th><th>Отмечено в полном чек-листе</th></tr></thead><tbody>';
+  let closed=0;
+  DEPTS.forEach(d=>{
+    const total = ROWS.filter(r=>r[0]===d).length;
+    const marked = ROWS.reduce((s,r,i)=> s+(r[0]===d&&fullDone[i]?1:0), 0);
+    const canClose = total>0 && marked===total;
+    const isDone = !!deptDone[d] && canClose;
+    if(isDone) closed++;
+    html += '<tr class="'+ (isDone?'done':'') +'" data-d="'+d+'" style="cursor:'+ (canClose?'pointer':'not-allowed') +'">'+
+      '<td class="chk"><input type="checkbox" '+ (isDone?'checked':'') +' '+ (canClose?'':'disabled') +'></td>'+
+      '<td><b>'+d+'</b></td>'+
+      '<td>'+total+'</td>'+
+      '<td class="dept-count">'+marked+' из '+total+ (canClose?'':' — закройте все планы в полном чек-листе')+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+  document.getElementById('numDept').textContent = closed+' / '+DEPTS.length;
+  document.getElementById('barDept').style.width = Math.round(closed/DEPTS.length*100)+'%';
+  wrap.querySelectorAll('tr[data-d]').forEach(tr=>{
+    tr.addEventListener('click', ()=>{ const cb=tr.querySelector('input'); if(cb.disabled) return; cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); });
+  });
+  wrap.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const d = e.target.closest('tr').dataset.d;
+      if(e.target.checked){ deptDone[d]=true; } else { delete deptDone[d]; }
+      store.set('dept', deptDone);
+      renderDept();
+    });
+  });
+}
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+t.dataset.panel).classList.add('active');
+  });
+});
+document.getElementById('filterDept').addEventListener('change', renderFull);
+document.getElementById('filterTodo').addEventListener('change', renderFull);
+
+renderFull();
+renderDept();
+</script>
+</body>
+</html>
