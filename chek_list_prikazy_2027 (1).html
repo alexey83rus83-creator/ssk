@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чек-лист приказов о назначении ответственных — учреждение культуры, 2027</title>
+<style>
+  :root{--ink:#1c2430;--line:#d9dde3;--accent:#0b6bcb;--done:#1d7a3e}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:#f4f6f8;height:100vh;overflow:hidden}
+  /* Фиксированный контейнер ровно 800x1600: вся страница не растёт, скролл внутри */
+  #app{width:800px;height:1600px;margin:0 auto;position:relative;background:#fff;box-shadow:0 0 0 1px var(--line);overflow-y:auto;overflow-x:hidden}
+  header{background:#0b1f33;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:2}
+  header h1{margin:0 0 4px;font-size:16px;line-height:1.2}
+  header p{margin:0;font-size:12px;color:#c6d0dc}
+  .tabs{display:flex;gap:4px;padding:8px 16px 0;background:#e9edf1;position:sticky;top:70px;z-index:1;flex-wrap:nowrap}
+  .tab{border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;font-weight:600;color:#3a4657;white-space:nowrap}
+  .tab.active{background:#0b1f33;color:#fff;border-color:#0b1f33}
+  main{padding:12px 14px 24px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .summary{display:flex;gap:12px;flex-wrap:nowrap;align-items:center;margin:0 0 10px;font-size:12px}
+  .summary .bar{flex:1;min-width:0;height:8px;background:#e3e7ec;border-radius:5px;overflow:hidden}
+  .summary .bar span{display:block;height:100%;background:var(--accent)}
+  .summary .num{font-weight:700;color:var(--accent);white-space:nowrap}
+  .filter{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin:0 0 8px}
+  .filter select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;min-width:0}
+  .filter label{font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+  .filter input[type=checkbox]{width:14px;height:14px}
+  .hint{font-size:11px;color:#6b788a;margin:0 0 10px;line-height:1.3}
+  table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:#5a6678;border-bottom:2px solid var(--line);padding:5px 6px;white-space:nowrap}
+  td{border-bottom:1px solid var(--line);padding:5px 6px;vertical-align:top;word-break:break-word;overflow-wrap:break-word}
+  tr.done td{background:#f2f8f3}
+  td.chk{width:28px;text-align:center}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--done);cursor:pointer}
+  td.who{color:#3a4657;font-weight:600;font-size:12px}
+  td.date{white-space:nowrap;color:#5a6678;font-size:11px}
+  td.note{color:#6b788a;font-size:11px;line-height:1.25}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;background:#eef3f8;color:#3a4657;white-space:nowrap}
+  footer{padding:10px 14px;font-size:10px;color:#6b788a;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}
+  .progress-row{display:flex;gap:6px;align-items:center;min-width:0}
+  .progress-row .lbl{min-width:110px;font-size:12px;white-space:nowrap}
+  .dept-count{color:#6b788a;font-size:11px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Приказы о назначении ответственных — учреждение культуры, 2027</h1>
+  <p>53 зоны · 7 отделов · срок — 01.01.2027. Галочки сохраняются в браузере.</p>
+</header>
+<div class="tabs">
+  <button class="tab active" data-panel="full">Полный чек-лист (53)</button>
+  <button class="tab" data-panel="dept">По отделам (7)</button>
+</div>
+<main>
+  <div class="panel active" id="panel-full">
+    <div class="summary">
+      <div class="progress-row"><span class="lbl">Готово</span><div class="bar"><span id="barFull"></span></div><span class="num" id="numFull">0 / 53</span></div>
+    </div>
+    <div class="filter">
+      <label>Отдел:</label>
+      <select id="filterDept">
+        <option value="">Все отделы</option>
+        <option>Основная деятельность</option>        <option>Делопроизводство</option>        <option>Внешние коммуникации</option>        <option>Охрана труда</option>        <option>Работа с персоналом и КДП</option>        <option>Финансовые документы</option>        <option>Безопасность</option>      </select>
+      <label><input type="checkbox" id="filterTodo"> только неотмеченные</label>
+    </div>
+    <p class="hint">Клик по строке — галочка. Отмеченные уходят вниз при фильтре. Размеры контейнера фиксированы: 800×1600, прокрутка внутри.</p>
+    <div id="tableWrap" style="min-height:0"></div>
+  </div>
+  <div class="panel" id="panel-dept">
+    <div class="summary">
+      <div class="progress-row"><span class="lbl">Отделы закрыты</span><div class="bar"><span id="barDept"></span></div><span class="num" id="numDept">0 / 7</span></div>
+    </div>
+    <p class="hint">Галочка в отделе ставится только когда в полном чек-листе отмечены все его зоны (счётчик в строке). Снятие любого приказа отдела снимает отметку отдела.</p>
+    <div id="deptWrap" style="min-height:0"></div>
+  </div>
+</main>
+<footer>
+  Чек-лист по структуре комплекта приказов Системы Культура. Неотмеченные зоны к 01.01.2027 = ответственность остаётся на руководителе без персонального закрепления.
+</footer>
+</div>
+<script>
+const ROWS = [["Основная деятельность", "За жизнь и здоровье обучающихся", "Заместитель по основной деятельности", "до 01.01.2027", "Приказ на календарный год; вписать ФИО и участок"], ["Основная деятельность", "За ведение личных дел воспитанников", "Руководитель структурного подразделения", "до 01.01.2027", "Проверить, что зоны не пересекаются с кадрами"], ["Основная деятельность", "За реализацию программы «Пушкинская карта»", "Ответственный за внешние коммуникации", "до 01.01.2027", "Отдельный приказ или пункт в приказе по основной деятельности"], ["Основная деятельность", "За контроль выполнения гос-/мунзадания", "Заместитель по основной деятельности", "до 01.01.2027", "Показатели и периодичность отчётности — в приказе"], ["Основная деятельность", "За обеспечение доступности для лиц с ОВЗ", "Заведующий хозяйством / специалист по ОТ", "до 01.01.2027", "Проверить паспорт доступности и план мероприятий"], ["Делопроизводство", "За общий документооборот", "Делопроизводитель / секретарь", "до 01.01.2027", "Включить регистрацию, контроль исполнения, номенклатуру дел"], ["Делопроизводство", "За документы с грифом ДСП", "Ответственный за ДСП", "до 01.01.2027", "Порядок учёта и хранения — локальным актом"], ["Делопроизводство", "За работу с обращениями граждан", "Делопроизводитель", "до 01.01.2027", "Сроки ответа по 59-ФЗ — в приказе"], ["Делопроизводство", "За архив организации", "Архивариус / делопроизводитель", "до 01.01.2027", "Проверить положение об архиве и номенклатуру дел"], ["Делопроизводство", "За получение и хранение ЭЦП", "Ответственный за ЭЦП", "до 01.01.2027", "Кто хранит ключ, кто подписывает, порядок передачи"], ["Внешние коммуникации", "За ведение сайта", "Ответственный за сайт", "до 01.01.2027", "Разделы: сведения об учреждении, документы, контакты"], ["Внешние коммуникации", "За размещение информации на bus.gov.ru", "Ответственный за bus.gov.ru", "до 01.01.2027", "Сроки размещения и обновления — в приказе"], ["Внешние коммуникации", "За информационную безопасность", "Ответственный за ИБ", "до 01.01.2027", "Пароли, доступы, инциденты — порядок действий"], ["Внешние коммуникации", "За соблюдение закона о рекламе", "Ответственный за рекламу", "до 01.01.2027", "Маркировка рекламы и ОРД — отдельный пункт"], ["Внешние коммуникации", "За маркировку и работу с ОРД", "Ответственный за ОРД", "до 01.01.2027", "Если реклама размещается — приказ обязателен"], ["Охрана труда", "За охрану труда в учреждении", "Специалист по ОТ / непрофильный ответственный", "до 01.01.2027", "Если непрофильный — все зоны закрепить письменно"], ["Охрана труда", "За разработку правил по ОТ", "Специалист по ОТ", "до 01.01.2027", "Правила пересматриваются при изменении НПА"], ["Охрана труда", "За разработку программ инструктажей", "Специалист по ОТ", "до 01.01.2027", "Вводный, первичный, повторный, внеплановый, целевой"], ["Охрана труда", "За пересмотр инструкций", "Специалист по ОТ", "до 01.01.2027", "Не реже 1 раза в 5 лет, при изменении условий — раньше"], ["Охрана труда", "За учёт микротравм", "Специалист по ОТ", "до 01.01.2027", "Журнал учёта микротравм — в приказе"], ["Охрана труда", "За проведение вводного инструктажа", "Специалист по ОТ", "до 01.01.2027", "Кто проводит в отсутствие основного — дублёр"], ["Охрана труда", "За инструктаж на рабочем месте", "Руководитель подразделения", "до 01.01.2027", "По каждому подразделению — свой ответственный"], ["Охрана труда", "За проведение медосмотров", "Специалист по ОТ / кадровик", "до 01.01.2027", "Договор с медорганизацией, график, направления"], ["Охрана труда", "За санитарное состояние и его контроль", "Заведующий хозяйством", "до 01.01.2027", "График уборки, дезинфекция, журналы"], ["Охрана труда", "За обучение по охране труда", "Специалист по ОТ", "до 01.01.2027", "График обучения и проверки знаний на 2027 год"], ["Работа с персоналом и КДП", "За воинский учёт", "Начальник отдела кадров / специалист", "до 01.01.2027", "Согласовать с военкоматом; реестр воинского учёта"], ["Работа с персоналом и КДП", "За персональные данные", "Ответственный за ПДн", "до 01.01.2027", "Политика обработки ПДн, согласия, доступ"], ["Работа с персоналом и КДП", "За антикоррупцию", "Начальник отдела кадров", "до 01.01.2027", "Справки о доходах, обучение, аудит"], ["Работа с персоналом и КДП", "За ведение трудовых книжек", "Специалист по кадрам", "до 01.01.2027", "Если бумажные — приказ обязателен"], ["Работа с персоналом и КДП", "За учёт рабочего времени", "Специалист по кадрам / табельщик", "до 01.01.2027", "Табель, сверхурочные, ночные — порядок"], ["Финансовые документы", "За выдачу зарплаты", "Главный бухгалтер / уполномоченный", "до 01.01.2027", "Кто подписывает ведомости, кто выдаёт"], ["Финансовые документы", "За хранение и выдачу БСО", "Ответственный за БСО", "до 01.01.2027", "Книга учёта БСО, акты списания"], ["Финансовые документы", "За финансовую и налоговую отчётность", "Главный бухгалтер", "до 01.01.2027", "Сроки сдачи, кто подписывает, кто отправляет"], ["Финансовые документы", "За подачу СЗВ-ТД", "Специалист по кадрам", "до 01.01.2027", "Не позднее рабочего дня, следующего за приказом"], ["Финансовые документы", "За подачу отчётности в ПФР", "Главный бухгалтер / кадровик", "до 01.01.2027", "Разделить: кто готовит, кто отправляет"], ["Безопасность", "За внутриобъектовый режим", "Начальник отдела безопасности", "до 01.01.2027", "Пропускной и внутриобъектовый режим — в одном приказе"], ["Безопасность", "За противодействие терроризму", "Начальник отдела безопасности", "до 01.01.2027", "План антитеррористических мероприятий на 2027 год"], ["Безопасность", "За пропускной режим", "Начальник охраны / заведующий хозяйством", "до 01.01.2027", "Порядок доступа посетителей и автотранспорта"], ["Безопасность", "За пропуск транспорта на территорию", "Заведующий хозяйством", "до 01.01.2027", "Список машин, стоянка, гостевые пропуска"], ["Безопасность", "За антитеррористическую защищённость", "Начальник отдела безопасности", "до 01.01.2027", "Паспорт безопасности, комиссия, тренировки"], ["Безопасность", "За инструктаж по антитеррору", "Начальник отдела безопасности", "до 01.01.2027", "Вводный и плановый инструктаж — журнал"], ["Безопасность", "За защиту объекта с массовым пребыванием", "Начальник отдела безопасности", "до 01.01.2027", "Категория объекта, паспорт, мероприятия"], ["Безопасность", "За гражданскую оборону", "Руководитель учреждения / начальник отдела безопасности", "до 01.01.2027", "План ГО и ЧС на 2027 год, инструктажи"], ["Безопасность", "За противопожарный режим", "Начальник отдела безопасности", "до 01.01.2027", "План ПБ на 2027 год, огнетушители, система оповещения"], ["Безопасность", "За ГО и ЧС", "Начальник отдела безопасности", "до 01.01.2027", "Курсовое обучение нештатных формирований — раз в год"], ["Безопасность", "За инструктаж по действиям в ЧС", "Начальник отдела безопасности", "до 01.01.2027", "Вводный инструктаж с новичками — в плане"], ["Безопасность", "За пожарную безопасность", "Начальник отдела безопасности / инженер", "до 01.01.2027", "Тренировка с посетителями — в плане ПБ"], ["Безопасность", "За противопожарный инструктаж", "Ответственный за ПБ", "до 01.01.2027", "Журнал инструктажа, программы"], ["Безопасность", "За обеспечение ПСП (первичные средства пожаротушения)", "Заведующий хозяйством", "до 01.01.2027", "Проверка огнетушителей, сроки перезарядки"], ["Безопасность", "За исправное состояние инструментов", "Заведующий хозяйством", "до 01.01.2027", "Журнал осмотра, допуск к работе"], ["Безопасность", "За газовое хозяйство", "Ответственный за газовое хозяйство", "до 01.01.2027", "Если есть газовое оборудование — приказ обязателен"], ["Безопасность", "За электрохозяйство", "Ответственный за электрохозяйство", "до 01.01.2027", "Группа по электробезопасности, наряды-допуски"], ["Безопасность", "За хозяйственную часть", "Заведующий хозяйством", "до 01.01.2027", "Сводный приказ по АХЧ — остальные зоны пунктами"]];
+const DEPTS = ["Основная деятельность", "Делопроизводство", "Внешние коммуникации", "Охрана труда", "Работа с персоналом и КДП", "Финансовые документы", "Безопасность"];
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('kultura2027_'+k)||'null'); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem('kultura2027_'+k, JSON.stringify(v)); }catch(e){} }
+};
+let fullDone = store.get('full') || {};
+let deptDone = store.get('dept') || {};
+
+function renderFull(){
+  const wrap = document.getElementById('tableWrap');
+  const deptSel = document.getElementById('filterDept').value;
+  const onlyTodo = document.getElementById('filterTodo').checked;
+  let html = '<table><thead><tr><th style="width:28px"></th><th>Приказ о назначении ответственного</th><th>Отдел</th><th style="width:150px">Кого назначить</th><th style="width:92px">Срок</th><th>Что проверить</th></tr></thead><tbody>';
+  let shown=0, done=0;
+  const sorted = [...ROWS.entries()].sort((a,b)=> (fullDone[a[0]]?1:0)-(fullDone[b[0]]?1:0) || a[0]-b[0]);
+  for(const [i,r] of sorted){
+    const isDone = !!fullDone[i];
+    if(onlyTodo && isDone) continue;
+    if(deptSel && r[0]!==deptSel) continue;
+    shown++; if(isDone) done++;
+    html += '<tr class="'+ (isDone?'done':'') +'" data-i="'+i+'" style="cursor:pointer">'+
+      '<td class="chk"><input type="checkbox" '+ (isDone?'checked':'') +'></td>'+
+      '<td><b>'+r[1]+'</b></td>'+
+      '<td><span class="badge">'+r[0]+'</span></td>'+
+      '<td class="who">'+r[2]+'</td>'+
+      '<td class="date">'+r[3]+'</td>'+
+      '<td class="note">'+r[4]+'</td></tr>';
+  }
+  html += '</tbody></table>';
+  if(shown===0) html = '<p class="hint">Все строки этого фильтра отмечены. Снимите «только неотмеченные» или выберите другой отдел.</p>';
+  wrap.innerHTML = html;
+  document.getElementById('numFull').textContent = done+' / '+ROWS.length;
+  document.getElementById('barFull').style.width = Math.round(done/ROWS.length*100)+'%';
+  wrap.querySelectorAll('tr[data-i]').forEach(tr=>{
+    tr.addEventListener('click', ev=>{ if(ev.target.tagName!=='INPUT'){ const cb=tr.querySelector('input'); cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); } });
+  });
+  wrap.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const i = +e.target.closest('tr').dataset.i;
+      if(e.target.checked){ fullDone[i]=true; } else { delete fullDone[i]; const d=ROWS[i][0]; deptDone[d]=false; store.set('dept',deptDone); renderDept(); }
+      store.set('full', fullDone);
+      renderFull(); renderDept();
+    });
+  });
+}
+
+function renderDept(){
+  const wrap = document.getElementById('deptWrap');
+  let html = '<table><thead><tr><th style="width:28px"></th><th>Отдел</th><th style="width:140px">Зон ответственности</th><th>Отмечено в полном чек-листе</th></tr></thead><tbody>';
+  let closed=0;
+  DEPTS.forEach(d=>{
+    const total = ROWS.filter(r=>r[0]===d).length;
+    const marked = ROWS.reduce((s,r,i)=> s+(r[0]===d&&fullDone[i]?1:0), 0);
+    const canClose = total>0 && marked===total;
+    const isDone = !!deptDone[d] && canClose;
+    if(isDone) closed++;
+    html += '<tr class="'+ (isDone?'done':'') +'" data-d="'+d+'" style="cursor:'+ (canClose?'pointer':'not-allowed') +'">'+
+      '<td class="chk"><input type="checkbox" '+ (isDone?'checked':'') +' '+ (canClose?'':'disabled') +'></td>'+
+      '<td><b>'+d+'</b></td>'+
+      '<td>'+total+'</td>'+
+      '<td class="dept-count">'+marked+' из '+total+ (canClose?'':' — закройте все зоны в полном чек-листе')+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+  document.getElementById('numDept').textContent = closed+' / '+DEPTS.length;
+  document.getElementById('barDept').style.width = Math.round(closed/DEPTS.length*100)+'%';
+  wrap.querySelectorAll('tr[data-d]').forEach(tr=>{
+    tr.addEventListener('click', ()=>{ const cb=tr.querySelector('input'); if(cb.disabled) return; cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); });
+  });
+  wrap.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const d = e.target.closest('tr').dataset.d;
+      if(e.target.checked){ deptDone[d]=true; } else { delete deptDone[d]; }
+      store.set('dept', deptDone);
+      renderDept();
+    });
+  });
+}
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+t.dataset.panel).classList.add('active');
+  });
+});
+document.getElementById('filterDept').addEventListener('change', renderFull);
+document.getElementById('filterTodo').addEventListener('change', renderFull);
+
+renderFull();
+renderDept();
+</script>
+</body>
+</html>
