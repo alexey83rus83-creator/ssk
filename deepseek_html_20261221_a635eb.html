@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>База сценариев по месяцам</title>
+<style>
+  :root {
+    --bg: #1b1f27;
+    --win: #242a35;
+    --win-border: #3a4250;
+    --text: #f1f5f9;
+    --muted: #8b96a8;
+    --btn-bg1: #2f3846;
+    --btn-bg2: #272e3a;
+    --btn-border: #3d4655;
+    --btn-text: #e8edf5;
+    --num: #7e8a9c;
+    --accent: #5b8cff;
+    --shadow: rgba(0,0,0,.55);
+  }
+
+  body.light {
+    --bg: #eef1f6;
+    --win: #ffffff;
+    --win-border: #d5dbe6;
+    --text: #1c2430;
+    --muted: #6b7686;
+    --btn-bg1: #ffffff;
+    --btn-bg2: #f2f5fa;
+    --btn-border: #d5dbe6;
+    --btn-text: #1c2430;
+    --num: #8b96a8;
+    --accent: #2f6bff;
+    --shadow: rgba(30,40,60,.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    font-family: "Segoe UI", Arial, sans-serif;
+    transition: background .25s;
+  }
+
+  .window {
+    width: 800px;
+    height: 1000px;
+    background: var(--win);
+    border: 1px solid var(--win-border);
+    border-radius: 14px;
+    box-shadow: 0 20px 50px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    overflow: hidden;
+    transition: background .25s, border-color .25s;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .topbar .spacer { width: 42px; }
+
+  .header { text-align: center; flex: 1; }
+
+  .header h1 {
+    font-size: 24px;
+    color: var(--text);
+    letter-spacing: .5px;
+  }
+
+  .header p {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .theme-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid var(--win-border);
+    background: var(--btn-bg2);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s;
+  }
+
+  .theme-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .month {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: var(--btn-text);
+    background: linear-gradient(160deg, var(--btn-bg1), var(--btn-bg2));
+    border: 1px solid var(--btn-border);
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    transition: transform .15s, border-color .15s, background .15s, box-shadow .15s;
+  }
+
+  .month .num {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--num);
+    margin-bottom: 6px;
+  }
+
+  .month:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 18px var(--shadow);
+  }
+
+  .month:active { transform: translateY(0); }
+
+  .month::after {
+    content: "→";
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    font-size: 13px;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity .15s;
+  }
+
+  .month:hover::after { opacity: 1; }
+
+  /* Текущий месяц */
+  .month.current {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent) inset, 0 8px 18px var(--shadow);
+  }
+
+  .month.current .num { color: var(--accent); }
+
+  .month .badge {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="window">
+  <div class="topbar">
+    <div class="spacer"></div>
+    <div class="header">
+      <h1>База сценариев по месяцам</h1>
+      <p>Выберите месяц — откроется спецподборка сценариев</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" title="Переключить тему">☀</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="footer">Ссылки открываются в новой вкладке · 1cult.ru</div>
+</div>
+
+<script>
+  /* 8. Данные о месяцах в отдельном массиве — легко менять и дополнять */
+  const MONTHS = [
+    { num: "01", name: "Январь",   url: "https://1cult.ru/#/document/16/129395" },
+    { num: "02", name: "Февраль",  url: "https://1cult.ru/#/document/16/130466" },
+    { num: "03", name: "Март",     url: "https://1cult.ru/#/document/16/132304" },
+    { num: "04", name: "Апрель",   url: "https://1cult.ru/#/document/16/133346" },
+    { num: "05", name: "Май",      url: "https://1cult.ru/#/document/16/193091" },
+    { num: "06", name: "Июнь",     url: "https://1cult.ru/#/document/16/135187" },
+    { num: "07", name: "Июль",     url: "https://1cult.ru/#/document/16/137237" },
+    { num: "08", name: "Август",   url: "https://1cult.ru/#/document/16/138401" },
+    { num: "09", name: "Сентябрь", url: "https://1cult.ru/#/document/16/139200" },
+    { num: "10", name: "Октябрь",  url: "https://1cult.ru/#/document/16/139956" },
+    { num: "11", name: "Ноябрь",   url: "https://1cult.ru/#/document/16/141070" },
+    { num: "12", name: "Декабрь",  url: "https://1cult.ru/#/document/16/142000" }
+  ];
+
+  const grid = document.getElementById("grid");
+  const currentMonth = new Date().getMonth() + 1; // 1..12
+
+  /* 2. Отрисовка кнопок + подсветка текущего месяца */
+  MONTHS.forEach(m => {
+    const a = document.createElement("a");
+    a.className = "month";
+    a.href = m.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+
+    if (Number(m.num) === currentMonth) {
+      a.classList.add("current");
+    }
+
+    a.innerHTML =
+      (Number(m.num) === currentMonth ? '<span class="badge">Сейчас</span>' : '') +
+      '<span class="num">' + m.num + '</span>' +
+      m.name;
+
+    grid.appendChild(a);
+  });
+
+  /* 4. Переключатель темы с запоминанием в localStorage */
+  const themeBtn = document.getElementById("themeBtn");
+
+  function applyTheme(theme) {
+    document.body.classList.toggle("light", theme === "light");
+    themeBtn.textContent = theme === "light" ? "🌙" : "☀";
+    themeBtn.title = theme === "light" ? "Включить тёмную тему" : "Включить светлую тему";
+  }
+
+  const savedTheme = localStorage.getItem("month-theme") || "dark";
+  applyTheme(savedTheme);
+
+  themeBtn.addEventListener("click", () => {
+    const next = document.body.classList.contains("light") ? "dark" : "light";
+    applyTheme(next);
+    localStorage.setItem("month-theme", next);
+  });
+</script>
+
+</body>
+</html>
